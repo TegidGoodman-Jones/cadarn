@@ -1,3 +1,4 @@
+# Scope & Requirements
 **Purpose:** a personal gym tracker that tells me what to lift each session and works out progression automatically. First use: a 12-week 5/3/1 program.
 
 ## 1. Definitions

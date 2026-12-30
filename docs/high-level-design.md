@@ -1,3 +1,4 @@
+# High Level Design
 **Purpose:** the overall shape of Cadarn: its parts, how they talk to each other, and the decisions that cut across the frontend and backend. The detailed design docs for each side follow from this one. Requirement IDs (P1, R2, N1…) refer to *Cadarn - Scope & Requirements*.
 
 ## 1. System overview
