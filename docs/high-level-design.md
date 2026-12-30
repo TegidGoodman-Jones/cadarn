@@ -16,7 +16,7 @@ flowchart LR
         RP[Reverse proxy - HTTPS]
         API[Spring Boot API]
         BE[Progression engine - Java]
-        DB[(PostgreSQL)]
+        DB[(MariaDB)]
         RP --> API
         API --> BE
         API --> DB
@@ -32,7 +32,7 @@ flowchart LR
 | Sync engine                         | Pushes local changes when there's signal and pulls the server's state and targets back                  |
 | Spring Boot API                     | REST API, validation, persistence and progression calculation                                           |
 | Backend progression engine          | The only place targets and TMs are calculated                                                           |
-| PostgreSQL                          | All persistent data. Reachable only on the internal Docker network                                      |
+| MariaDB                             | All persistent data. Reachable only on the internal Docker network                                      |
 | Reverse proxy                       | TLS termination and certificates. The only container with public ports                                  |
 
 ## 2. Key decisions
@@ -55,9 +55,10 @@ flowchart LR
 erDiagram
     EXERCISE ||--o{ EXERCISE : "parent of (display only)"
     PROGRAM_TEMPLATE ||--|{ MESOCYCLE : has
-    MESOCYCLE ||--|{ WEEK : has
-    WEEK ||--|{ TRAINING_DAY : has
+    PROGRAM_TEMPLATE ||--|{ TRAINING_DAY : has
     TRAINING_DAY ||--|{ SLOT : has
+    PROGRAM_TEMPLATE ||--o{ REP_SCHEME : has
+    REP_SCHEME ||--o{ SLOT : "used by"
     PROGRAM_TEMPLATE ||--o{ PROGRAM_INSTANCE : "instantiated as"
     PROGRAM_INSTANCE ||--|{ SLOT_ASSIGNMENT : has
     SLOT ||--o{ SLOT_ASSIGNMENT : "filled by"
@@ -70,12 +71,12 @@ erDiagram
 
 | Entity | Key contents |
 |---|---|
-| Exercise | Name, equipment, rounding increment, load type (external / bodyweight-plus / bodyweight-only), assistance display preference (R11), optional parent |
-| Program template | Name, then mesos → weeks (deload flag) → training days → slots |
-| Slot | Role (main / secondary / tertiary), progression method ID and its parameters, optional superset group |
+| Exercise | Name, rounding increment, load type (external / bodyweight-plus / bodyweight-only), assistance display preference (R11), optional parent |
+| Program template | Name, mesos (each with a week count), training days → slots, rep schemes, TM change table. Every week has the same training days and slots. The last week of each meso is its deload (P5) |
+| Slot | Role (main / secondary / tertiary), progression method ID, rep scheme if its method needs one, optional superset group |
 | Program instance | Template, status (active / finished / abandoned), cursor |
 | Slot assignment | Slot, exercise, starting weight, the position it applies from (a swap ends one assignment and starts the next) |
-| Session log | Position in the instance (meso, week, day), status (completed / skipped), date |
+| Session log | Position in the instance (meso, week, day), status (in progress / completed / skipped), date |
 | Exercise log | Slot assignment, status (done / skipped), optional note (S7) |
 | Set log | Set number, weight, reps, and the target it was logged against |
 | Bodyweight entry | Date, weight |
@@ -95,12 +96,11 @@ It runs on every read of upcoming sessions and after every write. At this size (
 
 ### 4.2 Method plugin contract
 Each method supplies, in its own terms:
-- **Initial state** from the slot parameters and a starting weight
+- **Initial state** from a starting weight
 - **Targets** for a position: sets, reps or rep range, AMRAP flags, raw load. The position says the week within the meso and whether it's a deload, so each method defines its own deload
 - **Update** from a logged outcome (e.g. a 5/3/1 TM drop after an AMRAP miss, or a double-progression increase)
-- **Boundary hooks** for the end of a week and the end of a meso. 5/3/1 doesn't need them (its TM changes after each session), but other methods might
 
-The MVP ships `five-three-one` and `double-progression`. The rules still to be decided (R4, R5, the double-progression deload) live inside the double-progression method and don't affect this contract.
+The MVP ships `five-three-one` and `double-progression`. R4, R5 and the double-progression deload live inside the double-progression method and don't affect this contract.
 
 ### 4.3 Calculation pipeline
 ```
@@ -149,26 +149,11 @@ sequenceDiagram
 - **First use:** the phone needs one sync before it can show targets (e.g. after a fresh install).
 
 ## 6. Backend
-- **Layout:** package by feature (`exercise`, `program`, `instance`, `bodyweight`, `history`), plus `progression` (the pure engine from D2) and `sync`. Controllers → application services → domain → repositories. The domain and engine don't depend on Spring.
-- **Persistence:** PostgreSQL with Flyway migrations. The access technology (JPA vs jOOQ) is left to the backend detailed design.
-- **Seeding:** a program seed file (JSON or YAML) is validated and loaded on startup or by a command, through the template service (D5).
-- **API:** `/api/v1`, JSON, errors as RFC 9457 Problem Details (N2). The main resources:
-
-| Resource | Purpose |
-|---|---|
-| `GET /programs` | Seeded templates (read-only in the MVP) |
-| `POST /instances` | Start an instance with chosen exercises and starting weights (P3) |
-| `GET /instances/active` | Active instance, cursor and assignments (the sync pull) |
-| `GET /instances/active/sessions/next?count=n` | Upcoming sessions with rounded targets (S1, N1) |
-| `PUT /sessions/{id}`, `PUT /sessions/{id}/exercises/{id}`, `PUT /sets/{id}` | Idempotent logging and editing (S3–S6) |
-| `POST /instances/active/swaps` | Swap the exercise in a slot (E3) |
-| `GET /exercises` | List exercises |
-| `PUT /exercises/{id}` | Add or edit an exercise, including its parent link (E1, E2) |
-| `GET /exercises/{id}/history` | History for one exercise (E4) |
-| `GET /bodyweights` | List bodyweight entries |
-| `PUT /bodyweights/{id}` | Record or edit a bodyweight entry (E5) |
-
-- **Security:** a single API key in a request header, checked by a filter. HTTPS at the reverse proxy. PostgreSQL not published outside the Docker network (N3).
+- **Layout:** package by feature (`exercise`, `program`, `instance`, `session`, `bodyweight`, `history`), plus `progression` (the pure engine from D2). Controllers → application services → domain → repositories. The domain and engine don't depend on Spring.
+- **Persistence:** MariaDB with Flyway migrations. The access technology (JPA vs jOOQ) is left to the backend detailed design.
+- **Seeding:** JSON files for programs and exercises, loaded on startup through the template and exercise services (D5). The program format is kept for a later in-app upload.
+- **API:** `/api/v1`, JSON, errors as RFC 9457 Problem Details (N2). The endpoints are in the backend design.
+- **Security:** a single API key in a request header, checked by a filter. HTTPS at the reverse proxy. MariaDB not published outside the Docker network (N3).
 
 ## 7. App
 - **Stack:** bare React Native, TypeScript, Android only. The choices of local database library, navigation and state management are left to the frontend detailed design.
@@ -177,8 +162,8 @@ sequenceDiagram
 - **Distribution:** a signed release APK built in CI and sideloaded.
 
 ## 8. Deployment and CI
-- **VPS:** Docker Compose with `proxy`, `api` and `postgres`. Only the proxy exposes ports (80/443). Backups are handled outside this design (N4).
-- **CI (GitHub Actions, every push):** backend tests (unit, engine simulation, integration against PostgreSQL via Testcontainers), app checks (type check, lint, Jest), and a build of the API image and APK (N5).
+- **VPS:** Docker Compose with `proxy`, `api` and `mariadb`. Only the proxy exposes ports (80/443). Backups are handled outside this design (N4).
+- **CI (GitHub Actions, every push):** backend tests (unit, engine simulation, integration against MariaDB via Testcontainers), app checks (type check, lint, Jest), and a build of the API image and APK (N5).
 - **Release:** on `main`, push the API image to a registry and deploy with `docker compose pull && docker compose up -d` on the VPS.
 - **Repository:** one repo containing the backend, the app, deployment config and docs.
 
@@ -188,7 +173,7 @@ sequenceDiagram
 | Engine simulation | The 12-week simulation and the weeks 1–4 hand calculation | Backend |
 | Unit | Methods, load resolution, rounding | Backend |
 | Unit | Outbox, sync and "may change" flags | App (Jest) |
-| Integration | API endpoints against real PostgreSQL | Backend (Testcontainers) |
+| Integration | API endpoints against real MariaDB | Backend (Testcontainers) |
 | Manual acceptance | Log a full session in airplane mode, then sync | Phone |
 
 ## 10. Requirement coverage
@@ -196,13 +181,13 @@ sequenceDiagram
 |---|---|
 | P1, P5, P7, P8 | D5, template model (§3) |
 | P2, N6 | D4, method contract (§4.2) |
-| P3, P4, P9 | D6, `POST /instances` |
+| P3, P4, P9 | D6 |
 | P6 | Superset group on slots (§3) |
-| S1, S4 | Engine targets + `sessions/next` |
+| S1, S4 | Engine targets (§4) |
 | S2, S5 | D7 cursor, skip handling (§4.1) |
 | S3, S6, S7 | Logging endpoints, local-first writes (D8) |
 | R1, R2, R3, R7 | D1 replay, methods |
-| R4, R5 | Inside the double-progression method (rules to be decided) |
+| R4, R5 | Inside the double-progression method |
 | R6, R8–R12 | Pipeline (§4.3) |
 | E1–E5 | Exercise, history and bodyweight resources |
 | N1 | D3, D8, D9, §5 |
@@ -213,4 +198,3 @@ sequenceDiagram
 ## 11. Left to detailed design
 - Backend: persistence technology, seed file format, exact API schemas, how replay results are cached if needed
 - App: local database library, navigation, state management, sync scheduling details
-- Progression rules: R4, R5, and the double-progression deload

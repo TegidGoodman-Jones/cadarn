@@ -18,7 +18,7 @@
 ## 2. Scope
 **In (MVP)**
 - Run one program at a time
-- Programs loaded from a seed
+- Programs and my exercises loaded from a seed
 - Choose starting weights for a program in the app
 - 5/3/1 and double-progression methods
 - Log sets on my phone, including offline
@@ -33,6 +33,7 @@
 - Weekly report in my Obsidian vault
 - Logging other activities
 - RTF progression, importing
+- Uploading a program file in the app
 - Charts
 - Superset suggestions based on equipment
 
@@ -50,9 +51,9 @@
 |---|---|
 | P1 | I can run a program structured into mesocycles, weeks and training days |
 | P2 | Each slot uses a progression method, chosen per slot, whether the exercise is a main, secondary or tertiary |
-| P3 | I start a program by choosing an exercise and a starting weight for each slot |
+| P3 | I start a program by choosing an exercise and a starting weight for each slot. For 5/3/1 slots, the starting weight is the TM |
 | P4 | Only one program is active at a time |
-| P5 | Any week can be a deload. In a deload week, every slot deloads |
+| P5 | The last week of each mesocycle is a deload. In a deload week, every slot deloads |
 | P6 | Two or more slots can be done as a superset |
 | P7 | A new program that uses supported progression methods needs no code changes |
 | P8 | The backend is built so the app can later create and edit programs: weeks per mesocycle, training days per week, slots per training day, and the exercise and progression method in each slot. In the MVP, programs come from a seed |
@@ -66,29 +67,29 @@
 | S3 | I log weight and reps for each set, prefilled with the target |
 | S4 | AMRAP sets show the target reps to meet or beat |
 | S5 | I can mark a session completed or skipped, and skip individual exercises within a session |
-| S6 | I can edit a logged set or session afterwards. Logged sets and sessions can't be deleted |
+| S6 | I can edit a logged set or session afterwards, including a session's date (e.g. to backfill a missed session). Logged sets and sessions can't be deleted |
 | S7 | I can add an optional note to each exercise in a session |
 
 ### Progression
 | ID  | Requirement                                                                                                                                                                                                                                                                                                                                                                                                           |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | R1  | Target weights are calculated from logged history, never entered by hand                                                                                                                                                                                                                                                                                                                                              |
-| R2  | 5/3/1: three ascending sets at 65-95% of TM, varying by week, with a deload in week 4. After each session, the TM changes by a percentage that depends on how many reps the AMRAP set beat or missed its target by, taken from a table in the program (e.g. -2% if 1 rep short). Deload weeks don't change the TM. A skipped week, session or exercise leaves the TM unchanged: no increase and no drop |
-| R3  | Double progression: fixed sets in a rep range, starting at the bottom of the range. The target shown is the rep range. Add one rounding increment once every set reaches the top of the range.                                                                                                                                                                                                                        |
-| R4  | Double progression has a decrease rule for when I stall (rule to be decided)                                                                                                                                                                                                                                                                                                                                          |
-| R5  | Progression for bodyweight-only exercises with no added weight, e.g. Nordic curls: to be decided                                                                                                                                                                                                                                                                                                                      |
+| R2  | 5/3/1: three ascending sets at 65-95% of TM, varying by week, with a deload in the last week of each mesocycle. After each session, the TM changes by a percentage that depends on how many reps the AMRAP set beat or missed its target by, taken from a table in the program (e.g. -2% if 1 rep short). Deload weeks don't change the TM. A skipped week, session or exercise leaves the TM unchanged: no increase and no drop |
+| R3  | Double progression: fixed sets in a rep range, starting at the bottom of the range. The target shown is the rep range. Add one rounding increment once every set reaches the top of the range. In a deload week: the same weight, half the sets (rounded up), at the bottom of the range. Deload sessions don't count towards progression |
+| R4  | Double progression: after 3 sessions in a row without beating my best total reps at the current weight, the weight drops by 10% and I work back up |
+| R5  | Bodyweight-only exercises with no added weight (e.g. Nordic curls) use double progression on reps. Once every set reaches the top of the range, the app shows the exercise is ready to progress, and I swap to a harder variation or add weight. R4 doesn't apply |
 | R6  | Weights round to the nearest increment for each exercise (e.g. 2.5kg barbell, 2kg dumbbell). Raw calculated values are kept in the backend; only rounded weights are shown                                                                                                                                                                                                                                            |
 | R7  | Editing past data recalculates everything after it                                                                                                                                                                                                                                                                                                                                                                    |
 | R8  | Bodyweight-plus exercises are logged as added weight                                                                                                                                                                                                                                                                                                                                                                  |
 | R9  | For bodyweight-plus exercises, the TM is the total (bodyweight plus added weight), and percentage targets are calculated on that total, using my latest recorded bodyweight                                                                                                                                                                                                                                           |
 | R10 | If a set's target weight is less than my bodyweight, the app tells me to do it at bodyweight, with no added weight                                                                                                                                                                                                                                                                                                    |
-| R11 | For each exercise, I can choose to see the assistance I'd need to hit the target weight instead (e.g. "use 7.5kg of assistance"), for a band or an assisted machine                                                                                                                                                                                                                                                   |
+| R11 | For each exercise, I can choose to see the assistance I'd need to hit the target weight instead (e.g. "use 7.5kg of assistance"), for a band or an assisted machine. Assistance is logged as negative added weight (e.g. -7.5kg) |
 | R12 | If I haven't recorded a bodyweight, the app asks for it before showing targets for bodyweight-plus exercises                                                                                                                                                                                                                                                                                                          |
 
 ### Exercises and history
 | ID  | Requirement                                                                                         |
 | --- | --------------------------------------------------------------------------------------------------- |
-| E1  | I can add and edit exercises in the app: name, equipment, rounding increment                       |
+| E1  | I can add and edit exercises in the app: name, rounding increment                                  |
 | E2  | I can link a variation to a parent lift (e.g. paused squat to squat), and change or remove the link. The link is for display only and doesn't affect progression |
 | E3  | Swapping an exercise keeps its place in the program (e.g. it deloads when every other slot does). The new exercise gets a new starting weight. The old exercise keeps its earlier history |
 | E4  | History per exercise: date, plus weight and reps for each set                                       |
