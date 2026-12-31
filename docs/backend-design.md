@@ -178,7 +178,7 @@ Each set's raw load is a total, bodyweight included for bodyweight-plus exercise
 | Bodyweight-plus, no bodyweight recorded          | "Bodyweight needed" (R12)                                                                     |
 | Bodyweight-only                                  | No load, only the reps                                                                        |
 
-Rounding is to the nearest increment, with halves rounding up.
+Rounding is to the nearest increment, with halves rounding up. An added weight that rounds to 0 shows as "Bodyweight".
 
 ## 5. Application services
 One service per feature, one public method per use case. Each method is one transaction.
