@@ -1,0 +1,50 @@
+package io.github.tegidgoodmanjones.cadarn.progression.method;
+
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * 5/3/1: three sets as % of the TM, cycling through weeks 1–3 with a lighter deload. The TM changes after each
+ * working-week session according to the AMRAP result.
+ */
+public final class FiveThreeOne implements ProgressionMethod<FiveThreeOneState> {
+    private record PlannedSet(int percent, int reps, boolean amrap) {}
+
+    // Standard 5/3/1 sets, fixed by the method rather than the program.
+    private static final List<List<PlannedSet>> WORKING_WEEKS = List.of(
+            List.of(new PlannedSet(65, 5, false), new PlannedSet(75, 5, false), new PlannedSet(85, 5, true)),
+            List.of(new PlannedSet(70, 3, false), new PlannedSet(80, 3, false), new PlannedSet(90, 3, true)),
+            List.of(new PlannedSet(75, 5, false), new PlannedSet(85, 3, false), new PlannedSet(95, 1, true)));
+
+    private static final List<PlannedSet> DELOAD =
+            List.of(new PlannedSet(40, 5, false), new PlannedSet(50, 5, false), new PlannedSet(60, 5, false));
+
+    @Override
+    public MethodId id() {
+        return MethodId.FIVE_THREE_ONE;
+    }
+
+    @Override
+    public FiveThreeOneState initialState(BigDecimal startingWeight) {
+        return new FiveThreeOneState(startingWeight);
+    }
+
+    @Override
+    public List<SetTarget> targets(FiveThreeOneState state, SlotContext slot, Week week) {
+        List<PlannedSet> plannedSets = week.deload() ? DELOAD : WORKING_WEEKS.get((week.weekInMeso() - 1) % 3);
+        List<SetTarget> targets = new ArrayList<>();
+        for (int i = 0; i < plannedSets.size(); i++) {
+            PlannedSet planned = plannedSets.get(i);
+            BigDecimal load =
+                    state.tm().multiply(BigDecimal.valueOf(planned.percent())).movePointLeft(2);
+            targets.add(new SetTarget(i + 1, planned.reps(), planned.reps(), planned.amrap(), load));
+        }
+        return targets;
+    }
+
+    @Override
+    public FiveThreeOneState update(FiveThreeOneState state, SlotContext slot, Week week, ExerciseOutcome outcome) {
+        throw new UnsupportedOperationException("TM updates are not implemented yet"); // Commit 2.3
+    }
+}
