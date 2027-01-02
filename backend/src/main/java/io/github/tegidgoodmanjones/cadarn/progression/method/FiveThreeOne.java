@@ -32,7 +32,7 @@ public final class FiveThreeOne implements ProgressionMethod<FiveThreeOneState> 
 
     @Override
     public List<SetTarget> targets(FiveThreeOneState state, SlotContext slot, Week week) {
-        List<PlannedSet> plannedSets = week.deload() ? DELOAD : WORKING_WEEKS.get((week.weekInMeso() - 1) % 3);
+        List<PlannedSet> plannedSets = plannedSetsFor(week);
         List<SetTarget> targets = new ArrayList<>();
         for (int i = 0; i < plannedSets.size(); i++) {
             PlannedSet planned = plannedSets.get(i);
@@ -45,6 +45,19 @@ public final class FiveThreeOne implements ProgressionMethod<FiveThreeOneState> 
 
     @Override
     public FiveThreeOneState update(FiveThreeOneState state, SlotContext slot, Week week, ExerciseOutcome outcome) {
-        throw new UnsupportedOperationException("TM updates are not implemented yet"); // Commit 2.3
+        // Deloads never change the TM.
+        if (week.deload()) {
+            return state;
+        }
+        int diff =
+                outcome.repsBySet().getLast() - plannedSetsFor(week).getLast().reps();
+        BigDecimal newTm = state.tm()
+                .multiply(BigDecimal.valueOf(100).add(slot.tmChange().percentFor(diff)))
+                .movePointLeft(2);
+        return new FiveThreeOneState(newTm);
+    }
+
+    private static List<PlannedSet> plannedSetsFor(Week week) {
+        return week.deload() ? DELOAD : WORKING_WEEKS.get((week.weekInMeso() - 1) % 3);
     }
 }

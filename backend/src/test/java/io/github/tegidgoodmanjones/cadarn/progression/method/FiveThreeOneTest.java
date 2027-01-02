@@ -11,7 +11,13 @@ import org.junit.jupiter.api.Test;
 /** Uses a TM of 100, so each load equals its percentage. */
 class FiveThreeOneTest {
     private static final FiveThreeOneState TM_100 = new FiveThreeOneState(new BigDecimal("100"));
-    private static final TmChangeTable TM_CHANGE = new TmChangeTable(new TreeMap<>(Map.of(0, new BigDecimal("0"))));
+    private static final TmChangeTable TM_CHANGE = new TmChangeTable(new TreeMap<>(Map.of(
+            -2, new BigDecimal("-5"),
+            -1, new BigDecimal("-2"),
+            0, new BigDecimal("0"),
+            1, new BigDecimal("1"),
+            2, new BigDecimal("2"),
+            3, new BigDecimal("3"))));
     private static final SlotContext SLOT = new SlotContext(null, TM_CHANGE, new BigDecimal("2.5"));
 
     private final FiveThreeOne method = new FiveThreeOne();
@@ -39,6 +45,37 @@ class FiveThreeOneTest {
     @Test
     void fourthWorkingWeekRepeatsWeekOne() {
         assertTargets(new Week(4, false), set(1, 5, "65"), set(2, 5, "75"), amrapSet(3, 5, "85"));
+    }
+
+    @Test
+    void hittingTheAmrapTargetKeepsTheTm() {
+        assertTmAfter(new Week(1, false), 5, "100");
+    }
+
+    @Test
+    void beatingTheAmrapTargetRaisesTheTm() {
+        assertTmAfter(new Week(1, false), 6, "101");
+    }
+
+    @Test
+    void missingTheAmrapTargetLowersTheTm() {
+        assertTmAfter(new Week(1, false), 4, "98");
+    }
+
+    @Test
+    void amrapTargetDependsOnTheWeek() {
+        assertTmAfter(new Week(3, false), 2, "101");
+    }
+
+    @Test
+    void deloadKeepsTheTm() {
+        assertTmAfter(new Week(4, true), 2, "100");
+    }
+
+    private void assertTmAfter(Week week, int lastSetReps, String expectedTm) {
+        ExerciseOutcome outcome = new ExerciseOutcome(List.of(5, 5, lastSetReps));
+
+        assertThat(method.update(TM_100, SLOT, week, outcome).tm()).isEqualByComparingTo(expectedTm);
     }
 
     private void assertTargets(Week week, SetTarget... expected) {
