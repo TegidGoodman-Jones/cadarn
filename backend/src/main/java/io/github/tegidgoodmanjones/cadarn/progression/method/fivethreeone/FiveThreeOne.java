@@ -1,5 +1,11 @@
-package io.github.tegidgoodmanjones.cadarn.progression.method;
+package io.github.tegidgoodmanjones.cadarn.progression.method.fivethreeone;
 
+import io.github.tegidgoodmanjones.cadarn.progression.method.ExerciseOutcome;
+import io.github.tegidgoodmanjones.cadarn.progression.method.MethodId;
+import io.github.tegidgoodmanjones.cadarn.progression.method.ProgressionMethod;
+import io.github.tegidgoodmanjones.cadarn.progression.method.SetTarget;
+import io.github.tegidgoodmanjones.cadarn.progression.method.SlotContext;
+import io.github.tegidgoodmanjones.cadarn.progression.method.Week;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;

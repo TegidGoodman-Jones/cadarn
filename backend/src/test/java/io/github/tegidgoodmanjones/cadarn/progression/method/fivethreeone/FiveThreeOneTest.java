@@ -1,7 +1,12 @@
-package io.github.tegidgoodmanjones.cadarn.progression.method;
+package io.github.tegidgoodmanjones.cadarn.progression.method.fivethreeone;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.tegidgoodmanjones.cadarn.progression.method.ExerciseOutcome;
+import io.github.tegidgoodmanjones.cadarn.progression.method.SetTarget;
+import io.github.tegidgoodmanjones.cadarn.progression.method.SlotContext;
+import io.github.tegidgoodmanjones.cadarn.progression.method.TmChangeTable;
+import io.github.tegidgoodmanjones.cadarn.progression.method.Week;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
